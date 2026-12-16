@@ -162,13 +162,6 @@
             text-align: center;
         }
 
-        #code-input::placeholder {
-            color: rgba(123, 135, 156, 0.55);
-            letter-spacing: 0.05em;
-            font-size: 0.88rem;
-            font-weight: 500;
-        }
-
         .clear-btn {
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.12);
@@ -659,42 +652,50 @@
             }
         }
 
-        // Generar canvas PNG con fondo blanco puro (#ffffff) y una única fila horizontal
+        // Generar canvas PNG con ancho fijo de 300px, alto dinámico y fondo blanco puro (#ffffff)
         function generateCircularCanvas(val) {
             const canvas = document.createElement('canvas');
-            const diameter = 96;
-            const gap = 22;
-            const padding = 28;
+            const targetWidth = 300;
             const count = val.length;
+            const paddingX = 12;
+            const paddingY = 12;
+            const gap = count > 1 ? Math.max(4, Math.min(10, Math.round(50 / count))) : 0;
+            const availableWidth = targetWidth - (paddingX * 2) - (gap * (count - 1));
+            const diameter = Math.min(64, availableWidth / count);
+            const radius = diameter / 2;
 
-            canvas.width = (count * diameter) + ((count - 1) * gap) + (padding * 2);
-            canvas.height = diameter + (padding * 2);
+            canvas.width = targetWidth;
+            canvas.height = Math.round(diameter + (paddingY * 2));
 
             const ctx = canvas.getContext('2d');
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+            const contentWidth = (count * diameter) + ((count - 1) * gap);
+            const startX = (targetWidth - contentWidth) / 2;
+            const centerY = canvas.height / 2;
+
             for (let i = 0; i < count; i++) {
-                const x = padding + (i * (diameter + gap)) + (diameter / 2);
-                const y = padding + (diameter / 2);
+                const x = startX + (i * (diameter + gap)) + radius;
                 const digit = val[i];
 
                 ctx.save();
                 ctx.beginPath();
-                ctx.arc(x, y, diameter / 2, 0, Math.PI * 2);
+                ctx.arc(x, centerY, radius, 0, Math.PI * 2);
                 ctx.fillStyle = COLOR_MAP[digit];
                 ctx.shadowColor = 'rgba(9, 11, 16, 0.14)';
-                ctx.shadowBlur = 10;
-                ctx.shadowOffsetY = 3;
+                ctx.shadowBlur = Math.max(3, diameter * 0.12);
+                ctx.shadowOffsetY = Math.max(1, diameter * 0.04);
                 ctx.fill();
                 ctx.restore();
 
                 // Borde gris claro sutil en el círculo blanco (0) para destacarlo sobre el fondo blanco
                 if (digit === '0') {
+                    const lineWidth = Math.max(1, diameter * 0.04);
                     ctx.beginPath();
-                    ctx.arc(x, y, (diameter / 2) - 1.5, 0, Math.PI * 2);
+                    ctx.arc(x, centerY, radius - (lineWidth / 2), 0, Math.PI * 2);
                     ctx.strokeStyle = '#d0d7de';
-                    ctx.lineWidth = 3;
+                    ctx.lineWidth = lineWidth;
                     ctx.stroke();
                 }
             }
